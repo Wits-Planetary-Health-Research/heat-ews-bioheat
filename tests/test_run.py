@@ -156,3 +156,38 @@ def test_email_body_has_dates_visit_window_and_key(tmp_docs, monkeypatch):
     assert "Visit window: Wed 13 Jan to Sun 17 Jan" in b
     assert "Prepare: chance in the next 7 days is 50% to 79%" in b
     assert "ensemble" not in b.lower()
+
+
+def test_email_and_page_show_preindustrial_for_report_month(tmp_docs, monkeypatch):
+    bodies = []
+    monkeypatch.setattr(run.notify, "send", lambda msg, rec: bodies.append(msg.get_content()) or "sent")
+    v = [25] * 15
+    v[3] = v[4] = v[5] = 34
+    run.main(fetcher=fake(v), now=NOW)
+    b = bodies[-1]
+    line = next(l for l in b.splitlines() if l.startswith("Pre-industrial January at this site"))
+    for part in ("mean temperature", "daily maximum", "rainfall", "(SD ", "1850-1900"):
+        assert part in line
+    assert "uses daily maximum" in b or "use daily maximum" in b
+    html = (tmp_docs / "index.html").read_text()
+    assert "Pre-industrial climate at this site" in html
+    assert html.count("<tr class='this'><td>Jan</td>") == 1
+    for m in ("Feb", "Jun", "Dec"):
+        assert f"<td>{m}</td>" in html
+
+
+def test_preindustrial_line_skipped_without_table(monkeypatch):
+    from heatews import climatology
+    monkeypatch.setattr(climatology, "load", lambda path=None: None)
+    assert climatology.month_line(12) is None
+
+
+def test_preindustrial_table_has_12_plausible_months():
+    from heatews import climatology
+    t = climatology.load()
+    assert list(t.index) == list(range(1, 13))
+    assert (t.tmax_mean > t.tmean_mean).all()
+    assert (t[["tmean_sd", "tmax_sd", "rain_sd"]] > 0).all().all()
+    # Southern hemisphere summer-rainfall site: Dec/Jan warmer and wetter than Jun/Jul
+    assert t.loc[[12, 1], "tmean_mean"].min() > t.loc[[6, 7], "tmean_mean"].max()
+    assert t.loc[[12, 1], "rain_mean"].min() > t.loc[[6, 7], "rain_mean"].max()
