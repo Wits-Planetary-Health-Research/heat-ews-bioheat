@@ -1,4 +1,5 @@
 """Static status page: today's status, 14-day chart against the threshold, issue time, data source."""
+import calendar
 from html import escape
 import io
 
@@ -9,7 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from . import alert as A
+from . import alert as A, climatology
 
 COLOURS = {A.ACTIVATE: "#b42318", A.PREPARE: "#c4320a", A.WATCH: "#b54708", A.NO_ALERT: "#3f6212",
            A.NOT_UPDATED: "#475467"}
@@ -97,9 +98,27 @@ def chart_svg(dates, members, thresh, comparison_label="P95", thresh90=None, lab
     return svg[svg.index("<svg"):]
 
 
+def preindustrial_table(month=None, table=None):
+    """HTML section with the 12 pre-industrial monthly values. The report month is in bold. Empty if no table."""
+    t = climatology.load() if table is None else table
+    if t is None:
+        return ""
+    rows = ""
+    for m, r in t.iterrows():
+        b = " class='this'" if m == month else ""
+        rows += (f"<tr{b}><td>{calendar.month_abbr[m]}</td><td>{r.tmean_mean:.1f} ± {r.tmean_sd:.1f}</td>"
+                 f"<td>{r.tmax_mean:.1f} ± {r.tmax_sd:.1f}</td><td>{r.rain_mean:.0f} ± {r.rain_sd:.0f}</td></tr>")
+    n = int(t.n_models.iloc[0])
+    return ("<h2>Pre-industrial climate at this site</h2><div class='scroll'><table class='pre'><thead><tr>"
+            "<th>Month</th><th>Mean temp °C</th><th>Daily max °C</th><th>Rainfall mm</th></tr></thead>"
+            f"<tbody>{rows}</tbody></table></div>"
+            f"<p class='note'>Mean ± SD, {escape(climatology.SOURCE)}, average of {n} climate models "
+            f"(one run each). {escape(climatology.NOTE)}</p>")
+
+
 def page(result, issued, source, site_name, dates=None, members=None, thresh=None, last_good=None,
          threshold_label="P90 by month", thresh90=None, current=None, also_pct=None, cfg=None,
-         expected=None, pct=90):
+         expected=None, pct=90, month=None):
     s = result["status"]
     colour = COLOURS[s]
     chart = ""
@@ -163,6 +182,7 @@ h1 {{ font-size:1.15rem; margin:0 0 4px; }} h2 {{ font-size:1rem; margin:24px 0 
 .visit {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:8px; margin:8px 0;
          border:1px solid {colour}; padding:10px 12px; }}
 .visit span {{ display:block; color:var(--muted); font-size:.8rem; }}
+.pre tr.this td {{ font-weight:700; background:#f2f4f7; }}
 .key td {{ white-space:normal; vertical-align:top; }} .key td:first-child {{ font-weight:600; white-space:nowrap; }}
 svg {{ width:100%; height:auto; }}
 .scroll {{ overflow-x:auto; }}
@@ -176,6 +196,7 @@ th, td {{ border-bottom:1px solid var(--line); padding:6px 8px; text-align:left;
 {tiles}
 {chart}
 {table}
+{preindustrial_table(month)}
 <h2>What the levels mean</h2>
 <table class="key"><tbody>{key}</tbody></table>
 <p class="note">A heatwave is daily maximum temperature above the monthly threshold ({escape(threshold_label)}) on at least 2

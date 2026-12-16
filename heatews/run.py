@@ -78,7 +78,7 @@ def main(cfg=None, fetcher=forecast.fetch, now=None):
         last_good = issued
     html = render.page(result, issued, source, site["name"], dates, members, th, last_good,
                        threshold_label=th_label, thresh90=th90, current=current, also_pct=also, cfg=cfg,
-                       expected=expected, pct=pct)
+                       expected=expected, pct=pct, month=now.month)
     (DOCS / "index.html").write_text(html)
 
     test = os.environ.get("HEATEWS_TEST") == "1"
@@ -87,7 +87,7 @@ def main(cfg=None, fetcher=forecast.fetch, now=None):
     du = cfg["notify"].get("daily_until")
     du = pd.Timestamp(du).date() if du else None
     if notify.should_send(prev.get("status"), result["status"], cfg["notify"]["mode"], now.date(), du) or test:
-        email = notify.send(notify.compose(result, issued, PAGE_URL, site["name"], current, expected, cfg), recipients)
+        email = notify.send(notify.compose(result, issued, PAGE_URL, site["name"], current, expected, cfg, now.month), recipients)
 
     last_good_date = prev.get("last_good_date")
     if result["status"] != A.NOT_UPDATED:

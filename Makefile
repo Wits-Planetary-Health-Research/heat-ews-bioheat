@@ -3,7 +3,7 @@
 
 PY ?= python3
 
-.PHONY: all install era5 stations thresholds validate bias test run clean
+.PHONY: all install era5 stations thresholds validate bias preindustrial test run clean
 
 all: install era5 stations thresholds bias validate test run
 
@@ -36,6 +36,11 @@ thresholds:
 # Lead-dependent bias correction trained on past IFS forecasts vs ERA5
 bias:
 	$(PY) scripts/fit_bias.py
+
+# Pre-industrial (1850-1900) monthly climate at RMMCH from CMIP6, for the email and page. Run by hand.
+preindustrial:
+	$(PY) -m pip install xarray zarr gcsfs scipy cftime
+	$(PY) scripts/build_preindustrial.py
 
 test:
 	$(PY) -m pytest -q

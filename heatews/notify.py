@@ -33,7 +33,8 @@ def should_send(prev, now, mode="on_change", today=None, daily_until=None):
     return prev != now
 
 
-def compose(result, issued, page_url, site, current=None, expected=None, cfg=None):
+def compose(result, issued, page_url, site, current=None, expected=None, cfg=None, month=None):
+    from . import climatology
     from .render import CHANCE_NOTE, HEADLINE, MEANING, heatwave_lines, level_key
     s = result["status"]
     msg = EmailMessage()
@@ -51,6 +52,9 @@ def compose(result, issued, page_url, site, current=None, expected=None, cfg=Non
         lines.append(f"Chance of a heatwave in the next 7 days: {round(result['frac_warning_window'] * 100)}%")
         lines.append(f"Chance of a heatwave in days 8 to 14: {round(result['frac_watch_window'] * 100)}%")
         lines += ["", CHANCE_NOTE, ""]
+        pre = climatology.month_line(month) if month else None
+        if pre:
+            lines += [pre, climatology.NOTE + " All 12 months are on the full forecast page.", ""]
         if cfg:
             lines.append("Levels:")
             lines += [f"{lvl}: {txt}" for lvl, txt in level_key(cfg)]
