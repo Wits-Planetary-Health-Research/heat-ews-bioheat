@@ -146,7 +146,7 @@ def test_heatwave_now_uses_past_days(tmp_docs):
 
 def test_email_body_has_dates_visit_window_and_key(tmp_docs, monkeypatch):
     bodies = []
-    monkeypatch.setattr(run.notify, "send", lambda msg, rec: bodies.append(msg.get_content()) or "sent")
+    monkeypatch.setattr(run.notify, "send", lambda msg, rec: bodies.append(msg.get_body(("plain",)).get_content()) or "sent")
     v = [25] * 15
     v[3] = v[4] = v[5] = 34
     run.main(fetcher=fake(v), now=NOW)
@@ -160,7 +160,7 @@ def test_email_body_has_dates_visit_window_and_key(tmp_docs, monkeypatch):
 
 def test_email_and_page_show_preindustrial_for_report_month(tmp_docs, monkeypatch):
     bodies = []
-    monkeypatch.setattr(run.notify, "send", lambda msg, rec: bodies.append(msg.get_content()) or "sent")
+    monkeypatch.setattr(run.notify, "send", lambda msg, rec: bodies.append(msg.get_body(("plain",)).get_content()) or "sent")
     v = [25] * 15
     v[3] = v[4] = v[5] = 34
     run.main(fetcher=fake(v), now=NOW)
@@ -191,3 +191,39 @@ def test_preindustrial_table_has_12_plausible_months():
     # Southern hemisphere summer-rainfall site: Dec/Jan warmer and wetter than Jun/Jul
     assert t.loc[[12, 1], "tmean_mean"].min() > t.loc[[6, 7], "tmean_mean"].max()
     assert t.loc[[12, 1], "rain_mean"].min() > t.loc[[6, 7], "rain_mean"].max()
+
+
+def test_html_email_has_banner_tiles_and_embedded_chart(tmp_docs, monkeypatch):
+    msgs = []
+    monkeypatch.setattr(run.notify, "send", lambda msg, rec: msgs.append(msg) or "sent")
+    v = [25] * 15
+    v[3] = v[4] = v[5] = 34
+    run.main(fetcher=fake(v), now=NOW)
+    m = msgs[-1]
+    html = m.get_body(("html",)).get_content()
+    assert "Heatwave likely in the next 7 days" in html and "#b42318" in html   # Activate banner colour
+    assert "Visit window" in html and "Chance, next 7 days" in html
+    imgs = [p for p in m.walk() if p.get_content_type() == "image/png"]
+    assert len(imgs) == 1 and imgs[0].get_payload(decode=True)[:4] == b"\x89PNG"
+    cid = imgs[0]["Content-ID"].strip("<>")
+    assert f"cid:{cid}" in html
+    assert "ensemble" not in html.lower()
+    # Plain text is still there for clients that do not show HTML
+    assert m.get_body(("plain",)).get_content().startswith("ACTIVATE:")
+
+
+def test_not_updated_email_has_banner_but_no_chart(tmp_docs, monkeypatch):
+    msgs = []
+    monkeypatch.setattr(run.notify, "send", lambda msg, rec: msgs.append(msg) or "sent")
+    run.main(fetcher=failing, now=NOW)
+    m = msgs[-1]
+    assert "Forecast not updated today" in m.get_body(("html",)).get_content()
+    assert not [p for p in m.walk() if p.get_content_type() == "image/png"]
+
+
+def test_html_failure_still_sends_plain_text(monkeypatch):
+    from heatews import notify
+    monkeypatch.setattr(notify, "_add_html", lambda *a, **k: 1 / 0)
+    r = {"status": A.NO_ALERT, "frac_warning_window": 0, "frac_watch_window": 0}
+    m = notify.compose(r, "today", "http://x", "RMMCH")
+    assert m.get_content_type() == "text/plain"

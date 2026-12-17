@@ -68,13 +68,16 @@ def heatwave_lines(exp, current):
     return now, when, visit
 
 
-def chart_svg(dates, members, thresh, comparison_label="P95", thresh90=None, label90="P90"):
+def _chart_fig(dates, members, thresh, comparison_label, thresh90=None, label90="P90", plain=False):
+    """The 14-day chart. plain=True uses wording for the email (no 'ensemble')."""
+    lab_range = "Likely range (80% of forecast runs)" if plain else "Range of 80% of ensemble members"
+    lab_med = "Middle forecast" if plain else "Ensemble median"
     m = np.asarray(members, dtype=float)
     days = np.arange(1, m.shape[1] + 1)
     fig, ax = plt.subplots(figsize=(5.2, 3.6), dpi=100)
     lo, hi = np.nanpercentile(m, 10, axis=0), np.nanpercentile(m, 90, axis=0)
-    ax.fill_between(days, lo, hi, color="#98a2b3", alpha=0.45, lw=0, label="Range of 80% of ensemble members")
-    ax.plot(days, np.nanmedian(m, axis=0), color="#101828", lw=2, marker="o", ms=3.5, label="Ensemble median")
+    ax.fill_between(days, lo, hi, color="#98a2b3", alpha=0.45, lw=0, label=lab_range)
+    ax.plot(days, np.nanmedian(m, axis=0), color="#101828", lw=2, marker="o", ms=3.5, label=lab_med)
     ax.step(days, thresh, where="mid", color="#b42318", lw=1.5, ls="--", label=f"Threshold ({comparison_label})")
     if thresh90 is not None:
         ax.step(days, thresh90, where="mid", color="#b42318", lw=1, ls=":", alpha=0.7, label=f"{label90} (for reference)")
@@ -91,11 +94,25 @@ def chart_svg(dates, members, thresh, comparison_label="P95", thresh90=None, lab
         ax.spines[s].set_visible(False)
     ax.legend(fontsize=9, frameon=False, loc="upper left", ncol=1, bbox_to_anchor=(0, -0.22))
     fig.tight_layout()
+    return fig
+
+
+def chart_svg(dates, members, thresh, comparison_label="P95", thresh90=None, label90="P90"):
+    fig = _chart_fig(dates, members, thresh, comparison_label, thresh90, label90)
     buf = io.StringIO()
     fig.savefig(buf, format="svg", bbox_inches="tight")
     plt.close(fig)
     svg = buf.getvalue()
     return svg[svg.index("<svg"):]
+
+
+def chart_png(dates, members, thresh, comparison_label="P90", dpi=160):
+    """PNG bytes of the chart for embedding in the email."""
+    fig = _chart_fig(dates, members, thresh, comparison_label, plain=True)
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=dpi, bbox_inches="tight", facecolor="white")
+    plt.close(fig)
+    return buf.getvalue()
 
 
 def preindustrial_table(month=None, table=None):
