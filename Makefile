@@ -39,7 +39,7 @@ bias:
 
 # Pre-industrial (1850-1900) monthly climate at RMMCH from CMIP6, for the email and page. Run by hand.
 preindustrial:
-	$(PY) -m pip install xarray zarr gcsfs scipy cftime
+	$(PY) -m pip install xarray zarr gcsfs scipy cftime h5netcdf
 	$(PY) scripts/build_preindustrial.py
 
 test:

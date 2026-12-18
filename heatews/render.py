@@ -129,7 +129,7 @@ def preindustrial_table(month=None, table=None):
     return ("<h2>Pre-industrial climate at this site</h2><div class='scroll'><table class='pre'><thead><tr>"
             "<th>Month</th><th>Mean temp °C</th><th>Daily max °C</th><th>Rainfall mm</th></tr></thead>"
             f"<tbody>{rows}</tbody></table></div>"
-            f"<p class='note'>Mean ± SD, {escape(climatology.SOURCE)}, average of {n} climate models "
+            f"<p class='note'>Mean ± SD, {escape(climatology.SOURCE)}, {n} climate models "
             f"(one run each). {escape(climatology.NOTE)}</p>")
 
 

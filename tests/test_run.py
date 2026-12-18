@@ -191,6 +191,8 @@ def test_preindustrial_table_has_12_plausible_months():
     # Southern hemisphere summer-rainfall site: Dec/Jan warmer and wetter than Jun/Jul
     assert t.loc[[12, 1], "tmean_mean"].min() > t.loc[[6, 7], "tmean_mean"].max()
     assert t.loc[[12, 1], "rain_mean"].min() > t.loc[[6, 7], "rain_mean"].max()
+    # Rain is corrected to measured rain, so summer months sit near the observed ~120 mm, not the models' ~165
+    assert 90 < t.loc[12, "rain_mean"] < 150 and t.loc[12, "rain_raw_mean"] > t.loc[12, "rain_mean"]
 
 
 def test_html_email_has_banner_tiles_and_embedded_chart(tmp_docs, monkeypatch):
