@@ -81,13 +81,16 @@ def main(cfg=None, fetcher=forecast.fetch, now=None):
                        expected=expected, pct=pct, month=now.month)
     (DOCS / "index.html").write_text(html)
 
+    email_chart = (dict(dates=dates, members=members, thresh=th, pct=pct)
+                   if result["status"] != A.NOT_UPDATED and members is not None else None)
     test = os.environ.get("HEATEWS_TEST") == "1"
     recipients = notify.recipients(cfg, test)
     email = "not needed"
     du = cfg["notify"].get("daily_until")
     du = pd.Timestamp(du).date() if du else None
     if notify.should_send(prev.get("status"), result["status"], cfg["notify"]["mode"], now.date(), du) or test:
-        email = notify.send(notify.compose(result, issued, PAGE_URL, site["name"], current, expected, cfg, now.month), recipients)
+        email = notify.send(notify.compose(result, issued, PAGE_URL, site["name"], current, expected, cfg, now.month,
+                                           chart=email_chart), recipients)
 
     last_good_date = prev.get("last_good_date")
     if result["status"] != A.NOT_UPDATED:

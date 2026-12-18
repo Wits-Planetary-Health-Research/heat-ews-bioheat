@@ -58,3 +58,20 @@ def test_sop_source_still_available():
     cfg = load()
     cfg["thresholds"]["source"] = "sop"
     assert T.operational_table(cfg, pct=95)[1] == 32.6
+
+
+def test_rain_correction_scales_observed_rain_by_model_change():
+    import sys
+    from pathlib import Path
+    import pandas as pd
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    pytest = __import__("pytest")
+    b = pytest.importorskip("build_preindustrial")   # needs xarray, only for the build script
+    # Two models, both 50% too wet; one says 1850-1900 was 10% wetter, the other 10% drier
+    pi = pd.DataFrame({"model": ["a", "b"], "month": [12, 12], "mean": [165.0, 135.0]})
+    ref = pd.DataFrame({"model": ["a", "b"], "month": [12, 12], "mean": [150.0, 150.0]})
+    obs = pd.DataFrame({"year": [2000, 2001, 2002], "month": [12] * 3, "value": [80.0, 100.0, 120.0]})
+    c = b.correct_rain(pi, ref, obs).loc[12]
+    assert c.ratio == pytest.approx(1.0)
+    assert c.rain_mean == pytest.approx(100.0)        # observed mean, not the wet model value
+    assert c.rain_sd == pytest.approx(20.0)           # observed SD
