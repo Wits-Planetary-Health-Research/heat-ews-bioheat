@@ -1,13 +1,14 @@
 {
  "status": "Prepare",
- "issued": "Sat 26 Dec 2026, 07:05 SAST",
- "last_good": "Sat 26 Dec 2026, 07:05 SAST",
+ "issued": "Sat 26 Dec 2026, 14:50 SAST",
+ "last_good": "Sat 26 Dec 2026, 14:50 SAST",
  "last_good_date": "2026-12-26",
  "reason": "",
- "frac_watch_window": 0.13725490196078433,
- "frac_warning_window": 0.7843137254901961,
- "heatwave_now": true,
- "heatwave_start": "2026-12-26",
- "heatwave_end": "2026-12-28",
- "visit_end": "2026-12-30"
+ "frac_watch_window": 0.09803921568627451,
+ "frac_warning_window": 0.5490196078431373,
+ "heatwave_now": false,
+ "heatwave_run_start": null,
+ "heatwave_start": null,
+ "heatwave_end": null,
+ "visit_end": null
 }
