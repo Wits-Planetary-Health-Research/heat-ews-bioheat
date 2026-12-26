@@ -131,3 +131,21 @@ def current_heatwave(dates, median, thresh, today_idx, cfg):
         j += 1
     return {"start": dates[i], "end": dates[j], "day_number": today_idx - i + 1, "length_days": j - i + 1,
             "runs_past_forecast": j == len(hw) - 1}
+
+
+def extend_start(current, first_day, saved_start, saved_date):
+    """Carry a heatwave's start back past the few past days the forecast source gives.
+
+    current: result of current_heatwave. first_day: earliest day in that sequence.
+    saved_start, saved_date: start of the heatwave under way at the last good run, and that run's date.
+    Only applies when the run of hot days reaches first_day (otherwise its true start is in view) and the
+    last good run was at most one day before first_day, so no day between them goes unseen.
+    """
+    if not current or not saved_start or not saved_date:
+        return current
+    first_day, saved_start, saved_date = (pd.Timestamp(x) for x in (first_day, saved_start, saved_date))
+    extra = (first_day - saved_start).days
+    if current["start"] != first_day or extra <= 0 or (first_day - saved_date).days > 1:
+        return current
+    return {**current, "start": saved_start, "day_number": current["day_number"] + extra,
+            "length_days": current["length_days"] + extra}

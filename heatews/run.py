@@ -42,6 +42,8 @@ def main(cfg=None, fetcher=forecast.fetch, now=None):
     th_label = (f"P{pct} by month, SOP-BH-13 Appendix 1" if src == "sop"
                 else f"P{pct} by month, ERA5 1991-2020 at RMMCH")
     source = f"ECMWF IFS ensemble ({fc['model']}) via Open-Meteo; thresholds {th_label}"
+    # Start of the heatwave under way at the last good run. State files written before this key existed use heatwave_start.
+    run_start = prev.get("heatwave_run_start", prev.get("heatwave_start") if prev.get("heatwave_now") else None)
     try:
         dates_all, raw_all, meta = fetcher(site["latitude"], site["longitude"], model=fc["model"],
                                            days=horizon + 1, past_days=2)
@@ -68,6 +70,7 @@ def main(cfg=None, fetcher=forecast.fetch, now=None):
             seq_med = np.concatenate([np.nanmedian(past_c, axis=0) if past_c.shape[1] else np.array([]),
                                       result["median"]])
             current = A.current_heatwave(seq_dates, seq_med, T.for_dates(seq_dates, cfg), len(dates_past), cfg)
+            current = A.extend_start(current, seq_dates[0], run_start, prev.get("last_good_date"))
             expected = A.expected_heatwave(dates, result, cfg, current)
         source += f"; fetched {meta['fetched_utc']} UTC, {meta['members']} members"
     except forecast.FetchError as e:
@@ -95,10 +98,12 @@ def main(cfg=None, fetcher=forecast.fetch, now=None):
     last_good_date = prev.get("last_good_date")
     if result["status"] != A.NOT_UPDATED:
         last_good_date = today_str
+        run_start = pd.Timestamp(current["start"]).date().isoformat() if current else None
     state = {"status": result["status"], "issued": issued, "last_good": last_good, "last_good_date": last_good_date,
              "reason": result.get("reason", ""), "frac_watch_window": result.get("frac_watch_window"),
              "frac_warning_window": result.get("frac_warning_window"),
              "heatwave_now": bool(current),
+             "heatwave_run_start": run_start,
              "heatwave_start": expected["start"].date().isoformat() if expected else None,
              "heatwave_end": expected["end"].date().isoformat() if expected else None,
              "visit_end": expected["visit_end"].date().isoformat() if expected else None}
