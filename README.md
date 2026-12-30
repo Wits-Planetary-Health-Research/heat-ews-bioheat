@@ -21,7 +21,7 @@ A heatwave is daily maximum temperature **above** the monthly 90th percentile (E
 ## Where to see it
 
 - The page: GitHub Pages for this repo (link in the repo's About box). It shows today's status, a 14-day chart against the threshold and a day-by-day table.
-- Email: every morning until 27 Oct 2026 (first week). After that, on days with a Watch, Prepare or Activate, on every day a heatwave is under way, and whenever the status changes. Other No alert days send nothing, so no email on those days is normal. Set by `notify.mode` and `notify.daily_until` in `config.yaml`.
+- Email: every morning until 27 Oct 2026 (first week). After that, on days with a Watch, Prepare or Activate, on every day a heatwave is under way, and whenever the status changes. Other No alert days send nothing, so no email on those days is normal. When a heatwave is under way at No alert or Watch, the email opens with the heatwave and its visit window, and gives the level lower down. Set by `notify.mode` and `notify.daily_until` in `config.yaml`.
 
 ## Change something
 

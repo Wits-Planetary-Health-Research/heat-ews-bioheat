@@ -39,12 +39,13 @@ def compose(result, issued, page_url, site, current=None, expected=None, cfg=Non
     """Plain-text email, plus an HTML version with a status banner and the forecast chart.
     chart: dict(dates, members, thresh, pct) to embed the 14-day chart; leave out for text and banner only."""
     from . import climatology
-    from .render import CHANCE_NOTE, HEADLINE, MEANING, heatwave_lines, level_key
+    from .render import CHANCE_NOTE, CURRENT_NOTE, heatwave_lines, lead, level_key
     s = result["status"]
+    label, head, meaning, _, level_line = lead(s, expected, current)
     msg = EmailMessage()
-    subject = {A.ACTIVATE: "Activate heatwave visits", A.PREPARE: "Get ready, heatwave possible"}.get(s, HEADLINE[s])
+    subject = {A.ACTIVATE: "Activate heatwave visits", A.PREPARE: "Get ready, heatwave possible"}.get(s, head)
     msg["Subject"] = f"BioHEAT heat alert ({site}): {subject}"
-    lines = [f"{s.upper()}: {HEADLINE[s]}.", MEANING[s], ""]
+    lines = [f"{label.upper()}: {head}.", meaning, ""]
     if s != A.NOT_UPDATED:
         now_line, when, visit = heatwave_lines(expected, current)
         if s in (A.ACTIVATE, A.PREPARE):
@@ -56,6 +57,8 @@ def compose(result, issued, page_url, site, current=None, expected=None, cfg=Non
         lines.append(f"Chance of a heatwave in the next 7 days: {round(result['frac_warning_window'] * 100)}%")
         lines.append(f"Chance of a heatwave in days 8 to 14: {round(result['frac_watch_window'] * 100)}%")
         lines += ["", CHANCE_NOTE, ""]
+        if level_line:
+            lines += [CURRENT_NOTE, level_line, ""]
         pre = climatology.month_line(month) if month else None
         if pre:
             lines += [pre, climatology.NOTE + " All 12 months are on the full forecast page.", ""]
@@ -78,17 +81,17 @@ def _p(text, style="margin:0 0 10px;"):
 
 def _add_html(msg, result, issued, page_url, current, expected, cfg, month, chart):
     from . import climatology
-    from .render import CHANCE_NOTE, COLOURS, HEADLINE, MEANING, chart_png, heatwave_lines, level_key
+    from .render import CHANCE_NOTE, COLOURS, CURRENT_NOTE, chart_png, heatwave_lines, lead, level_key
     s = result["status"]
-    c = COLOURS[s]
+    label, head, meaning, c, level_line = lead(s, expected, current)
     font = "font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;color:#101828;"
     h = [f"<div style=\"{font}max-width:600px;margin:0 auto;line-height:1.45;font-size:15px;\">"]
     # Banner: the one thing people must see
     h.append(f"<div style='background:{c};color:#ffffff;padding:16px 18px;border-radius:6px;'>"
              f"<div style='font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;"
-             f"opacity:.9;'>{escape(s)}</div>"
-             f"<div style='font-size:22px;font-weight:700;line-height:1.25;margin:4px 0 6px;'>{escape(HEADLINE[s])}</div>"
-             f"<div style='font-size:15px;'>{escape(MEANING[s])}</div></div>")
+             f"opacity:.9;'>{escape(label)}</div>"
+             f"<div style='font-size:22px;font-weight:700;line-height:1.25;margin:4px 0 6px;'>{escape(head)}</div>"
+             f"<div style='font-size:15px;'>{escape(meaning)}</div></div>")
     img = ""
     if s != A.NOT_UPDATED:
         now_line, when, visit = heatwave_lines(expected, current)
@@ -121,6 +124,8 @@ def _add_html(msg, result, issued, page_url, current, expected, cfg, month, char
                      f"against the heatwave threshold' style='display:block;width:100%;max-width:560px;height:auto;"
                      f"margin:8px 0;'>")
         h.append(_p(CHANCE_NOTE, "margin:0 0 12px;font-size:13px;color:#475467;"))
+        if level_line:
+            h.append(_p(f"{CURRENT_NOTE} {level_line}", "margin:0 0 12px;font-size:13px;color:#475467;"))
         pre = climatology.month_line(month) if month else None
         if pre:
             h.append(_p(pre, "margin:0 0 4px;font-size:13px;"))

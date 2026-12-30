@@ -39,6 +39,8 @@ LEVELS = [
 ]
 CHANCE_NOTE = ("ECMWF runs its forecast 51 times each day with slightly different starting conditions. "
                "The chance is the share of those 51 runs that show a heatwave.")
+CURRENT_NOTE = ("The heatwave-now answer uses the middle forecast and the last two days. The chances only count hot days "
+                "from today onwards, so they can look low during a heatwave.")
 
 
 def level_key(cfg):
@@ -66,6 +68,26 @@ def heatwave_lines(exp, current):
     when = f"{_d(exp['start'])} to {_d(exp['end'])}{more} ({exp['days']} days)"
     visit = f"{_d(exp['visit_start'])} to {_d(exp['visit_end'])}{more}"
     return now, when, visit
+
+
+def lead(status, expected=None, current=None):
+    """The opening of the email and page: label, headline, meaning, colour, and the level line (empty if not needed).
+
+    At No alert and Watch the usual text says there is nothing to do yet. That is wrong while a heatwave is under
+    way, so the heatwave leads instead and the level moves to its own line. The level itself does not change.
+    """
+    if not (current and expected and status in (A.NO_ALERT, A.WATCH)):
+        return status, HEADLINE[status], MEANING[status], COLOURS[status], ""
+    _, _, visit = heatwave_lines(expected, current)
+    more = " or longer" if current.get("runs_past_forecast") else ""
+    until = f"{_d(current['end'])}{more}"
+    if current["day_number"] == 1:
+        head = "Heatwave forecast from today"
+        text = f"Likely to last until {until}. If it holds, the visit window is {visit}. Check tomorrow's update."
+    else:
+        head = f"Heatwave under way, day {current['day_number']}"
+        text = f"Likely to last until {until}. The visit window is {visit}."
+    return "Heatwave now", head, text, COLOURS[A.PREPARE], f"Level today: {status}."
 
 
 def _chart_fig(dates, members, thresh, comparison_label, thresh90=None, label90="P90", plain=False):
@@ -137,7 +159,7 @@ def page(result, issued, source, site_name, dates=None, members=None, thresh=Non
          threshold_label="P90 by month", thresh90=None, current=None, also_pct=None, cfg=None,
          expected=None, pct=90, month=None):
     s = result["status"]
-    colour = COLOURS[s]
+    label, head, meaning, colour, level_line = lead(s, expected, current)
     chart = ""
     rows = ""
     tiles = ""
@@ -146,7 +168,9 @@ def page(result, issued, source, site_name, dates=None, members=None, thresh=Non
         med = result["median"]
         prob = result["member_prob_days"]
         for k, d in enumerate(dates):
-            flag = "Heatwave day" if result["hw_median"][k] else ""
+            # The median from today on misses the tail of a heatwave that began on an earlier day
+            now_day = current and pd.Timestamp(d) <= pd.Timestamp(current["end"])
+            flag = "Heatwave day" if result["hw_median"][k] or now_day else ""
             t90 = f"<td>{thresh90[k]:.1f}</td>" if thresh90 is not None else ""
             rows += (f"<tr><td>{k + 1}</td><td>{_d(d)}</td><td>{med[k]:.1f}</td>"
                      f"<td>{thresh[k]:.1f}</td>{t90}<td>{prob[k] * 100:.0f}%</td><td>{flag}</td></tr>")
@@ -168,6 +192,8 @@ def page(result, issued, source, site_name, dates=None, members=None, thresh=Non
         elif s in (A.ACTIVATE, A.PREPARE):
             tiles += "<p class='note'>Heatwave dates not clear yet. Check tomorrow's update.</p>"
         tiles += f"<p class='note'>{escape(CHANCE_NOTE)}</p>"
+        if level_line:
+            tiles += f"<p class='note'>{escape(CURRENT_NOTE)} {escape(level_line)}</p>"
     key = "".join(f"<tr><td>{escape(l)}</td><td>{escape(t[0].upper() + t[1:])}</td></tr>"
                   for l, t in level_key(cfg)) if cfg else ""
     extra = ""
@@ -208,7 +234,7 @@ th, td {{ border-bottom:1px solid var(--line); padding:6px 8px; text-align:left;
 </style></head><body>
 <h1>BioHEAT heat alert: {escape(site_name)}</h1>
 <div class="meta">Issued {escape(issued)}</div>
-<div class="status"><small>{escape(s)}</small><b>{escape(HEADLINE[s])}</b>{escape(MEANING[s])}</div>
+<div class="status"><small>{escape(label)}</small><b>{escape(head)}</b>{escape(meaning)}</div>
 {extra}
 {tiles}
 {chart}
