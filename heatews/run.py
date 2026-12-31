@@ -91,7 +91,8 @@ def main(cfg=None, fetcher=forecast.fetch, now=None):
     email = "not needed"
     du = cfg["notify"].get("daily_until")
     du = pd.Timestamp(du).date() if du else None
-    if notify.should_send(prev.get("status"), result["status"], cfg["notify"]["mode"], now.date(), du) or test:
+    if notify.should_send(prev.get("status"), result["status"], cfg["notify"]["mode"], now.date(), du,
+                          heatwave_now=bool(current)) or test:
         email = notify.send(notify.compose(result, issued, PAGE_URL, site["name"], current, expected, cfg, now.month,
                                            chart=email_chart), recipients)
 

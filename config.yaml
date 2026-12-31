@@ -57,7 +57,7 @@ forecast:
 
 notify:
   # on_change: only when the status changes
-  # alerts: on change, and every day while there is a Watch or Warning
+  # alerts: on change, and every day while there is a Watch, Prepare or Activate, or a heatwave is under way
   # daily_digest: every day
   mode: alerts
   # Daily email for everyone up to and including this date (first week), then `mode` applies
