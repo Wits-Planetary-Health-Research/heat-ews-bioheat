@@ -1,14 +1,14 @@
 {
  "status": "No alert",
- "issued": "Fri 01 Jan 2027, 07:05 SAST",
- "last_good": "Fri 01 Jan 2027, 07:05 SAST",
- "last_good_date": "2027-01-01",
+ "issued": "Sat 02 Jan 2027, 07:05 SAST",
+ "last_good": "Sat 02 Jan 2027, 07:05 SAST",
+ "last_good_date": "2027-01-02",
  "reason": "",
- "frac_watch_window": 0.0784313725490196,
- "frac_warning_window": 0.0,
- "heatwave_now": true,
- "heatwave_run_start": "2026-12-30",
- "heatwave_start": "2026-12-30",
- "heatwave_end": "2027-01-01",
- "visit_end": "2027-01-03"
+ "frac_watch_window": 0.29411764705882354,
+ "frac_warning_window": 0.0392156862745098,
+ "heatwave_now": false,
+ "heatwave_run_start": null,
+ "heatwave_start": null,
+ "heatwave_end": null,
+ "visit_end": null
 }
